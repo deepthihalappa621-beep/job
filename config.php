@@ -8,27 +8,17 @@
  * =========================================================
  */
 
-// ---------------------------------------------------------
-// Session Configuration
-// ---------------------------------------------------------
-
+// Session
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-// ---------------------------------------------------------
 // Application Metadata
-// ---------------------------------------------------------
-
 define('SITE_NAME', 'Job Portal – Student Registration and Application System');
 define('SITE_SHORT_NAME', 'CampusNaukri');
-
 define('BASE_URL', 'http://localhost/job-portal/');
 
-// ---------------------------------------------------------
 // Database Configuration - XAMPP
-// ---------------------------------------------------------
-
 define('DB_HOST', '127.0.0.1');
 define('DB_PORT', '3307');
 define('DB_NAME', 'student_registration_db');
@@ -36,20 +26,10 @@ define('DB_USER', 'root');
 define('DB_PASS', '');
 define('DB_CHARSET', 'utf8mb4');
 
-// ---------------------------------------------------------
 // Privacy Configuration
-// ---------------------------------------------------------
-
-/**
- * true  = Mask email, phone and residential address.
- * false = Display complete contact information.
- */
 define('PRIVACY_MASK_ENABLED', true);
 
-// ---------------------------------------------------------
 // Allowed Departments
-// ---------------------------------------------------------
-
 $DEPARTMENTS = [
     'Computer Science and Engineering',
     'Artificial Intelligence and Machine Learning',
@@ -60,10 +40,7 @@ $DEPARTMENTS = [
     'Mechanical Engineering'
 ];
 
-// ---------------------------------------------------------
 // Allowed Semesters
-// ---------------------------------------------------------
-
 $SEMESTERS = [
     '1st Semester',
     '2nd Semester',
@@ -75,10 +52,7 @@ $SEMESTERS = [
     '8th Semester'
 ];
 
-// ---------------------------------------------------------
-// Helper Function: Escape HTML
-// ---------------------------------------------------------
-
+// HTML Escape Helper
 if (!function_exists('e')) {
     function e($string) {
         return htmlspecialchars(
@@ -89,44 +63,33 @@ if (!function_exists('e')) {
     }
 }
 
-// ---------------------------------------------------------
-// Helper Function: Format Sensitive Information
-// ---------------------------------------------------------
-
+// Privacy Formatting Helper
 if (!function_exists('formatSensitiveField')) {
-
     function formatSensitiveField($value, $type = 'text') {
 
         $value = (string) $value;
 
-        // If privacy masking is disabled
         if (!PRIVACY_MASK_ENABLED) {
             return e($value);
         }
 
-        // Email masking
+        // Mask email
         if ($type === 'email') {
-
             $parts = explode('@', $value, 2);
 
             if (count($parts) === 2) {
-
-                $username = $parts[0];
-                $domain = $parts[1];
-
                 return e(
-                    substr($username, 0, 2) .
+                    substr($parts[0], 0, 2) .
                     '****@' .
-                    $domain
+                    $parts[1]
                 );
             }
 
             return e($value);
         }
 
-        // Phone number masking
+        // Mask phone
         if ($type === 'phone') {
-
             $length = strlen($value);
 
             if ($length <= 4) {
@@ -140,32 +103,21 @@ if (!function_exists('formatSensitiveField')) {
             );
         }
 
-        // Address privacy
+        // Hide address
         if ($type === 'address') {
-
             return '<span class="text-muted fst-italic">' .
                 '<i class="bi bi-shield-lock me-1"></i>' .
                 'Hidden for Privacy</span>';
         }
 
-        // Default output
         return e($value);
     }
 }
 
-// ---------------------------------------------------------
-// Timezone Configuration
-// ---------------------------------------------------------
-
+// Timezone
 date_default_timezone_set('Asia/Kolkata');
 
-// ---------------------------------------------------------
-// Error Reporting - Development Mode
-// ---------------------------------------------------------
-
+// Error Reporting - Development Only
 error_reporting(E_ALL);
-
 ini_set('display_errors', '1');
 ini_set('log_errors', '1');
-
-?>
