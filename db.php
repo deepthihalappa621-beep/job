@@ -3,7 +3,7 @@
 /**
  * =========================================================
  * JOB PORTAL
- * Database Connection File
+ * Database Connection
  * PHP PDO + MySQL
  * =========================================================
  */
@@ -11,34 +11,32 @@
 // Load configuration
 require_once __DIR__ . '/config.php';
 
-// ---------------------------------------------------------
-// Database Connection
-// ---------------------------------------------------------
-
 try {
 
-    // Read database configuration
+    // Read database settings
     $host = DB_HOST;
-    $port = defined('DB_PORT') ? DB_PORT : '3306';
+    $port = (string) DB_PORT;
 
-    // Support DB_HOST in host:port format
+    // Support host:port format if used
     if (strpos($host, ':') !== false) {
         $parts = explode(':', $host, 2);
         $host = $parts[0];
         $port = $parts[1];
     }
 
-    // Convert localhost to IPv4 for non-default ports
-    if (
-        strtolower($host) === 'localhost' &&
-        (string)$port !== '3306'
-    ) {
-        $host = '127.0.0.1';
+    // Validate port
+    if (!ctype_digit($port) || (int)$port < 1 || (int)$port > 65535) {
+        throw new RuntimeException('Invalid MySQL port configuration.');
     }
 
-    // Build PDO connection string
-    $dsn = "mysql:host={$host};port={$port};dbname=" .
-           DB_NAME . ";charset=" . DB_CHARSET;
+    // PDO connection string
+    $dsn = sprintf(
+        'mysql:host=%s;port=%s;dbname=%s;charset=%s',
+        $host,
+        $port,
+        DB_NAME,
+        DB_CHARSET
+    );
 
     // PDO options
     $options = [
@@ -48,7 +46,7 @@ try {
         PDO::ATTR_PERSISTENT         => false,
     ];
 
-    // Establish connection
+    // Connect to MySQL
     $pdo = new PDO(
         $dsn,
         DB_USER,
@@ -56,59 +54,74 @@ try {
         $options
     );
 
-} catch (PDOException $e) {
+} catch (Throwable $e) {
 
-    // Log actual database error
-    error_log(
-        'Job Portal Database Error: ' . $e->getMessage()
-    );
+    // Log detailed error
+    error_log('Job Portal Database Error: ' . $e->getMessage());
 
-    // Display friendly error message
     http_response_code(500);
 
-    $displayHost = isset($host) ? $host : DB_HOST;
-    $displayPort = isset($port) ? $port : '3306';
-
-    die(
-        '<div style="
-            font-family: Arial, sans-serif;
-            max-width: 650px;
-            margin: 60px auto;
-            padding: 30px;
-            border-radius: 12px;
-            background: #fff5f5;
-            border: 1px solid #feb2b2;
-            color: #9b2c2c;
-            line-height: 1.6;
-        ">
-            <h2 style="margin-top:0;">
-                Database Connection Failed
-            </h2>
-
-            <p>
-                Unable to connect to
-                <strong>' . htmlspecialchars(DB_NAME, ENT_QUOTES, 'UTF-8') . '</strong>
-                on
-                <strong>' . htmlspecialchars($displayHost, ENT_QUOTES, 'UTF-8') . ':' .
-                htmlspecialchars((string)$displayPort, ENT_QUOTES, 'UTF-8') . '</strong>.
-            </p>
-
-            <p style="
-                font-size: 14px;
-                background: #ffffff;
-                padding: 12px;
-                border-radius: 8px;
-                border: 1px solid #fed7d7;
-                overflow-wrap: anywhere;
-            ">
-                <strong>Details:</strong><br>
-                ' . htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8') . '
-            </p>
-
-            <p>
-                Please check whether MySQL is running and verify
-                your database credentials in config.php.
-            </p>
-        </div>'
+    // Safe error display for local development
+    $errorMessage = htmlspecialchars(
+        $e->getMessage(),
+        ENT_QUOTES | ENT_SUBSTITUTE,
+        'UTF-8'
     );
+
+    $safeDatabase = htmlspecialchars(
+        DB_NAME,
+        ENT_QUOTES | ENT_SUBSTITUTE,
+        'UTF-8'
+    );
+
+    $safeHost = htmlspecialchars(
+        DB_HOST,
+        ENT_QUOTES | ENT_SUBSTITUTE,
+        'UTF-8'
+    );
+
+    $safePort = htmlspecialchars(
+        defined('DB_PORT') ? (string)DB_PORT : '3306',
+        ENT_QUOTES | ENT_SUBSTITUTE,
+        'UTF-8'
+    );
+
+    die('
+    <div style="
+        font-family: Arial, sans-serif;
+        max-width: 650px;
+        margin: 60px auto;
+        padding: 30px;
+        border-radius: 12px;
+        background: #fff5f5;
+        border: 1px solid #feb2b2;
+        color: #9b2c2c;
+        line-height: 1.6;
+    ">
+        <h2>Database Connection Failed</h2>
+
+        <p>
+            Unable to connect to
+            <strong>' . $safeDatabase . '</strong>
+            on
+            <strong>' . $safeHost . ':' . $safePort . '</strong>.
+        </p>
+
+        <div style="
+            background: white;
+            padding: 12px;
+            border: 1px solid #fed7d7;
+            border-radius: 8px;
+            overflow-wrap: anywhere;
+        ">
+            <strong>Details:</strong><br>
+            ' . $errorMessage . '
+        </div>
+
+        <p>
+            Check that MySQL is running and that the database
+            and credentials are correct in config.php.
+        </p>
+    </div>
+    ');
 }
