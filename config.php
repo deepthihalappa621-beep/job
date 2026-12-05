@@ -1,35 +1,26 @@
 
 <?php
 /**
- * =========================================================
- * JOB PORTAL
- * Student Registration and Application Management System
- * Configuration File
- * =========================================================
+ * JOB PORTAL CONFIGURATION
  */
-
-// Session
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
 
 // Application Metadata
 define('SITE_NAME', 'Job Portal – Student Registration and Application System');
 define('SITE_SHORT_NAME', 'CampusNaukri');
-define('BASE_URL', 'http://localhost/job-portal/');
+define('BASE_URL', 'http://localhost:8080/');
 
-// Database Configuration - XAMPP
-define('DB_HOST', '127.0.0.1');
+// Database: XAMPP MySQL accessed from Docker
+define('DB_HOST', 'host.docker.internal');
 define('DB_PORT', '3307');
 define('DB_NAME', 'student_registration_db');
 define('DB_USER', 'root');
 define('DB_PASS', '');
 define('DB_CHARSET', 'utf8mb4');
 
-// Privacy Configuration
+// Privacy
 define('PRIVACY_MASK_ENABLED', true);
 
-// Allowed Departments
+// Departments
 $DEPARTMENTS = [
     'Computer Science and Engineering',
     'Artificial Intelligence and Machine Learning',
@@ -40,7 +31,7 @@ $DEPARTMENTS = [
     'Mechanical Engineering'
 ];
 
-// Allowed Semesters
+// Semesters
 $SEMESTERS = [
     '1st Semester',
     '2nd Semester',
@@ -56,7 +47,7 @@ $SEMESTERS = [
 if (!function_exists('e')) {
     function e($string) {
         return htmlspecialchars(
-            (string) $string,
+            (string)$string,
             ENT_QUOTES | ENT_SUBSTITUTE,
             'UTF-8'
         );
@@ -67,28 +58,20 @@ if (!function_exists('e')) {
 if (!function_exists('formatSensitiveField')) {
     function formatSensitiveField($value, $type = 'text') {
 
-        $value = (string) $value;
+        $value = (string)$value;
 
         if (!PRIVACY_MASK_ENABLED) {
             return e($value);
         }
 
-        // Mask email
         if ($type === 'email') {
             $parts = explode('@', $value, 2);
 
             if (count($parts) === 2) {
-                return e(
-                    substr($parts[0], 0, 2) .
-                    '****@' .
-                    $parts[1]
-                );
+                return e(substr($parts[0], 0, 2) . '****@' . $parts[1]);
             }
-
-            return e($value);
         }
 
-        // Mask phone
         if ($type === 'phone') {
             $length = strlen($value);
 
@@ -103,7 +86,6 @@ if (!function_exists('formatSensitiveField')) {
             );
         }
 
-        // Hide address
         if ($type === 'address') {
             return '<span class="text-muted fst-italic">' .
                 '<i class="bi bi-shield-lock me-1"></i>' .
@@ -117,7 +99,7 @@ if (!function_exists('formatSensitiveField')) {
 // Timezone
 date_default_timezone_set('Asia/Kolkata');
 
-// Error Reporting - Development Only
+// Error Reporting
 error_reporting(E_ALL);
 ini_set('display_errors', '1');
 ini_set('log_errors', '1');
